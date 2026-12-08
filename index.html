@@ -1,669 +1,968 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>谢雯宇 · 具身智能与离线强化学习</title>
-<meta name="description" content="谢雯宇，同济大学途灵 TIEV 智能无人系统实验室本科生科研成员，研究机器人操作中的自适应动作序列选择与 VLA 执行过程的安全风险预测。">
-<meta name="theme-color" content="#0D1117">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230D1117'/%3E%3Cpath d='M4 22h6v-6h6v-6h6v-6h6' stroke='%234FD1C5' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F2F6F5">
+<meta name="description" content="谢雯宇（Wenyu Xie）：同济大学计算机科学与技术本科生，途灵 TIEV 智能无人系统实验室本科科研成员。研究逆向 Q 学习与路径代价正则的离线强化学习，以及 VLA 执行过程的安全风险预测。">
+<title>谢雯宇 · Wenyu Xie — 具身智能 / 离线强化学习</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23F2F6F5'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%230E8C81' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%230E8C81'/%3E%3C/svg%3E">
 
-<!--
-  可选：想要网络字体时取消注释（国内访问 Google Fonts 可能较慢，不开也不影响排版）
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet">
--->
 <style>
-/* =========================================================
-   姓名 · 个人主页 —— 浅色「轨迹绘图器」风格
-   配色变量集中在 :root，改一处全站生效
-   ========================================================= */
+/* ============================================================
+   两层模型（Apple HIG · Materials / Liquid Glass）
 
+   内容层  浅色纸面 + 浮尘背景 + 不透明卡片与图表 —— 永远不用玻璃
+   功能层  悬浮的液态玻璃导航胶囊、回到顶部按钮 —— 玻璃只出现在这里
+
+   玻璃只放在功能层，是为了让它一眼就能和内容区分开；
+   内容层若也用玻璃，层级会乱，文字也难读。
+   ============================================================ */
 :root{
-  --bg:        #FBFBFA;
-  --bg-fig:    #FFFFFF;
-  --rule:      #E4E7EC;
-  --rule-2:    #C8D0DA;
-  --text:      #171C24;
-  --text-2:    #4B5563;
-  --text-3:    #6B7683;
-  --teal:      #0B8C80;
-  --teal-soft: rgba(11,140,128,.20);
-  --teal-line: #7FC6BD;
-  --amber:     #B9720B;
-  --blue:      #3B6FD4;
-  --violet:    #6D5BD0;
+  /* ---- 内容层表面 ---- */
+  --paper: #F2F6F5;
+  --panel: rgba(255,255,255,.82);   /* 内容层面板：半透明，让浮尘从后面透出来 */
+  --panel-solid: #FFFFFF;
+  --panel-edge: rgba(255,255,255,.9);
+  --panel-shadow: 0 1px 2px rgba(20,32,30,.04), 0 10px 30px -14px rgba(20,32,30,.12);
 
-  --serif: "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", SimSun, Georgia, serif;
-  --sans:  "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
-  --mono:  "SF Mono", "JetBrains Mono", "Cascadia Mono", Consolas, Menlo, "Liberation Mono", monospace;
+  /* ---- 文字三级（括号内为对 --paper 的对比度） ---- */
+  --ink:   #14201E;   /* 15.4:1 */
+  --ink-2: #384643;   /*  9.1:1 */
+  --muted: #55635F;   /*  5.8:1 */
+  --faint: #626F6B;   /*  4.8:1 */
 
-  --rail-w: 310px;
-  --gap: 3.4rem;
+  /* ---- 线 ---- */
+  --rule:         #DEE7E5;   /* 装饰性分隔线 */
+  --rule-2:       #C9D5D2;
+  --control-line: #7F8D89;   /* 控件边界，3.2:1 */
+
+  /* ---- 强调色 ---- */
+  --accent:       #0E8C81;  /* 只用于大字与图形；小字一律用 --accent-deep */
+  --accent-deep:  #0A6E66;  /* 白底 6.2:1 */
+  --accent-press: #075A53;
+  --accent-soft:  rgba(14,140,129,.085);
+  --accent-line:  #8FCCC4;
+
+  /* ---- 液态玻璃（仅功能层） ---- */
+  --glass-fill:    rgba(255,255,255,.60);
+  --glass-fill-on: rgba(255,255,255,.76);
+  --glass-blur:    28px;      /* regular 变体：20–40px */
+  --glass-sat:     1.5;       /* 饱和度补偿：1.2–1.5 */
+
+  --serif: "Songti SC","Source Han Serif SC","Noto Serif CJK SC","STSong",SimSun,Georgia,"Times New Roman",serif;
+  --sans:  -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, sans-serif;
+  --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --max: 1120px;
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --r-card: 16px;
+  --r-fig: 18px;
 }
 
 *,*::before,*::after{ box-sizing:border-box; }
-
-html{ scroll-behavior:smooth; scroll-padding-top:2rem; }
-
+html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; scroll-padding-top:96px; }
 body{
-  margin:0;
-  background:var(--bg);
-  background-image:
-    linear-gradient(to right, rgba(11,140,128,.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(11,140,128,.055) 1px, transparent 1px);
-  background-size:64px 64px;
-  color:var(--text);
-  font-family:var(--sans);
-  font-size:16px;
-  line-height:1.78;
-  -webkit-font-smoothing:antialiased;
-  text-rendering:optimizeLegibility;
+  margin:0; min-height:100vh;
+  background:var(--paper); color:var(--ink-2);
+  font-family:var(--sans); font-size:16px; line-height:1.8;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
+::selection{ background:var(--accent-soft); color:var(--ink); }
+a{ color:var(--accent-deep); text-decoration:none; }
+a:hover{ text-decoration:underline; text-underline-offset:4px; }
+button{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+a,button,summary{ -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+h1,h2,h3,p,figure,ul,ol,dl,dd{ margin:0; }
+ul,ol{ padding:0; list-style:none; }
+:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:3px; border-radius:4px; }
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.skip{ position:absolute; left:14px; top:-70px; z-index:100; background:var(--ink); color:var(--paper); padding:9px 16px; border-radius:6px; }
+.skip:focus{ top:14px; text-decoration:none; }
+
+main,footer{ position:relative; z-index:2; }
+.wrap{ max-width:var(--max); margin:0 auto; padding:0 28px; }
+
+/* ---------------- 浮尘背景（内容层） ---------------- */
+#dust{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+/* 环境柔光：三团很淡的冷色光晕，给玻璃一点可以折射的颜色，整体仍是浅色调 */
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(70vw 70vw at 74% -20%, rgba(14,140,129,.16), rgba(14,140,129,0) 62%),
+    radial-gradient(56vw 56vw at -16% 40%, rgba(110,196,206,.15), rgba(110,196,206,0) 62%),
+    radial-gradient(60vw 60vw at 86% 112%, rgba(150,180,235,.13), rgba(150,180,235,0) 62%);
 }
 
-::selection{ background:#0B8C80; color:#fff; }
+/* ============================================================
+   功能层：液态玻璃
+   模糊 + 提亮 + 饱和度补偿 + 上缘高光 + 发丝描边 + 柔和投影
+   ============================================================ */
+.nav, .dock{ position:relative; isolation:isolate; }
+.nav::before, .dock::before{
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit;
+  background-color:var(--glass-fill);
+  background-image:linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,0) 44%);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+          backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),            /* 上缘高光 */
+    inset 0 0 0 1px rgba(255,255,255,.42),          /* 内侧亮边 */
+    0 0 0 1px rgba(20,32,30,.07),                   /* 外侧发丝线 */
+    0 12px 36px -12px rgba(20,32,30,.16),
+    0 2px 6px rgba(20,32,30,.05);
+  transition:background-color .3s var(--ease), box-shadow .3s var(--ease);
+}
+/* 指针高光：玻璃边缘朝指针所在的位置提亮（只画 1px 的描边环） */
+.nav::after, .dock::after{
+  content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; padding:1.2px; pointer-events:none;
+  background:radial-gradient(170px circle at var(--mx,50%) var(--my,50%), rgba(255,255,255,1), rgba(255,255,255,.2) 55%, rgba(255,255,255,.2));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+  opacity:0; transition:opacity .35s var(--ease);
+}
+.nav:hover::after, .dock:hover::after{ opacity:1; }
 
-.mono{ font-family:var(--mono); }
-.dim{ color:var(--text-3); }
-
-/* ---------------- 顶部状态栏 ---------------- */
-.topbar{
-  border-bottom:1px solid var(--rule);
-  padding:.6rem 2.2rem;
-  display:flex; justify-content:space-between; align-items:center; gap:1rem;
-  font-family:var(--mono);
-  font-size:.72rem;
-  letter-spacing:.1em;
-  color:var(--text-3);
+/* ---------------- 顶栏：悬浮胶囊 ---------------- */
+.nav-wrap{
   position:sticky; top:0; z-index:20;
-  background:rgba(251,251,250,.9);
-  backdrop-filter:blur(8px);
+  padding:14px 16px 0;
+  pointer-events:none;                 /* 胶囊两侧的留白不拦截点击 */
 }
-.topbar-l{ color:var(--teal); opacity:.85; }
+.nav{
+  pointer-events:auto;
+  max-width:700px; height:52px; margin:0 auto;
+  display:flex; align-items:center; gap:4px;
+  padding:0 8px 0 22px; border-radius:999px;
+}
+.nav-wrap.is-scrolled .nav::before{
+  background-color:var(--glass-fill-on);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 0 0 1px rgba(255,255,255,.5),
+    0 0 0 1px rgba(20,32,30,.08),
+    0 16px 44px -12px rgba(20,32,30,.2),
+    0 3px 10px rgba(20,32,30,.06);
+}
+/* 滚动边缘效果：内容在触及玻璃前先模糊、淡出，而不是硬碰硬 */
+.nav-wrap::after{
+  content:""; position:absolute; left:0; right:0; top:100%; height:22px;
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  -webkit-mask-image:linear-gradient(to bottom,#000,transparent);
+          mask-image:linear-gradient(to bottom,#000,transparent);
+  opacity:0; transition:opacity .3s var(--ease);
+}
+.nav-wrap.is-scrolled::after{ opacity:1; }
 
-/* ---------------- 布局 ---------------- */
-.wrap{
-  max-width:1180px;
-  margin:0 auto;
-  padding:3rem 2.2rem 4rem;
-  display:grid;
-  grid-template-columns:var(--rail-w) minmax(0,1fr);
-  gap:var(--gap);
-  align-items:start;
+.nav .brand{
+  margin-right:auto; padding:6px 4px; border-radius:8px;
+  font-family:var(--serif); font-size:19px; letter-spacing:.04em; color:var(--ink);
+}
+.nav .brand:hover{ text-decoration:none; color:var(--accent-deep); }
+.nav-links{ display:flex; align-items:center; gap:2px; }
+.nav-links a{
+  position:relative; display:inline-flex; align-items:center; min-height:36px; padding:0 12px;
+  border-radius:999px; font-size:14px; color:var(--muted);
+  transition:color .2s var(--ease), background-color .2s var(--ease);
+}
+.nav-links a:hover{ color:var(--ink); background:rgba(20,32,30,.055); text-decoration:none; }
+.nav-links a.on{ color:var(--ink); }
+/* 当前位置不只靠颜色：加一个圆点 */
+.nav-links a.on::after{
+  content:""; position:absolute; left:50%; bottom:5px; width:4px; height:4px; margin-left:-2px;
+  border-radius:50%; background:var(--accent);
 }
 
-/* ---------------- 左侧栏 ---------------- */
-.rail{
-  position:sticky; top:4.2rem;
-  display:flex; flex-direction:column; gap:2.2rem;
-  padding-left:1.6rem;          /* 介绍部分整体右移 */
+/* ---------------- 底部操作坞（悬浮玻璃） ---------------- */
+.dock{
+  position:fixed; left:50%; bottom:22px; z-index:19;
+  display:flex; align-items:center; gap:2px;
+  height:60px; padding:0 8px; border-radius:999px;
+  transform:translate(-50%,18px); opacity:0; pointer-events:none;
+  transition:opacity .3s var(--ease), transform .45s var(--ease);
 }
-.name{
+.dock.is-on{ transform:translate(-50%,0); opacity:1; pointer-events:auto; }
+.dock-item{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  min-width:64px; height:48px; padding:0 10px; border-radius:999px;
+  font-size:11px; line-height:1; color:var(--ink-2);
+  transition:background-color .2s var(--ease), color .2s var(--ease), transform .12s var(--ease);
+}
+.dock-item svg{ width:20px; height:20px; }
+.dock-item:hover{ background:rgba(20,32,30,.06); color:var(--ink); text-decoration:none; }
+.dock-item:active{ transform:scale(.94); }
+.dock-item.is-primary{ color:var(--accent-deep); }   /* 唯一的强调色：主要操作 */
+
+/* ---------------- 首屏 ---------------- */
+.hero{ padding-top:52px; }
+.affil{ margin:0 0 20px; font-size:14px; color:var(--accent-deep); }
+.affil .dot{ color:var(--accent); margin:0 5px; }
+.hero h1{
+  font-family:var(--serif); font-weight:400;
+  font-size:clamp(56px,10.5vw,128px); line-height:1.02; letter-spacing:.01em;
+  color:var(--ink); margin:0; text-wrap:balance;
+}
+.hero h1 em{ font-style:normal; color:var(--accent); }
+.tagline{
   font-family:var(--serif);
-  font-size:2.6rem;
-  font-weight:600;
-  line-height:1.15;
-  margin:0 0 .3rem;
-  letter-spacing:.04em;
+  font-size:clamp(19px,2.4vw,27px); line-height:1.55; color:var(--ink-2);
+  margin:22px 0 0; max-width:30em; text-wrap:balance;
 }
-.name-en{ margin:0 0 1.3rem; font-size:.85rem; color:var(--text-3); }
-.name-en .sep{ color:var(--rule-2); margin:0 .3rem; }
-.affil{ margin:0; font-size:.9rem; line-height:1.7; color:var(--text-2); }
-.affil .mono{ font-size:.78rem; letter-spacing:.04em; }
+.hero p.intro{ margin:20px 0 0; max-width:40em; font-size:17px; color:var(--muted); }
+.hero p.intro a{ color:var(--accent-deep); border-bottom:1px solid var(--accent-line); }
+.hero p.intro a:hover{ border-bottom-color:var(--accent-deep); }
 
-.contact{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.55rem; }
-.contact li{ display:flex; align-items:center; gap:.55rem; font-size:.82rem; }
-.contact .ic{ width:14px; height:14px; flex:0 0 14px; color:var(--text-3); }
-.contact a,.copy{
-  color:var(--text-2); text-decoration:none;
-  border:0; background:none; padding:0; cursor:pointer;
-  font-family:inherit; font-size:inherit;
-  white-space:nowrap;
+/* ---------------- 按钮：一个突出，其余从属 ---------------- */
+.actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top:28px; }
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  height:40px; padding:0 18px; border-radius:999px;
+  font-size:14px; font-weight:500; white-space:nowrap;
+  transition:background-color .2s var(--ease), border-color .2s var(--ease),
+             color .2s var(--ease), transform .12s var(--ease);
 }
-.contact a:hover,.copy:hover{ color:var(--teal); }
-.contact .tag{
-  font-size:.62rem; letter-spacing:.08em; color:var(--text-3);
-  border:1px solid var(--rule-2); border-radius:2px; padding:.05rem .3rem;
-  align-self:center;
+.btn svg{ width:15px; height:15px; flex:none; }
+.btn:hover{ text-decoration:none; }
+.btn:active{ transform:scale(.97); }
+.btn-primary{
+  background:var(--accent-deep); color:#fff;
+  box-shadow:0 1px 2px rgba(10,110,102,.28), inset 0 1px 0 rgba(255,255,255,.18);
 }
-
-.nav{ display:flex; flex-direction:column; gap:.1rem; border-left:1px solid var(--rule); padding-left:.9rem; }
-.nav a{
-  color:var(--text-3); text-decoration:none; font-size:.88rem;
-  padding:.18rem 0; transition:color .15s;
-}
-.nav a:hover{ color:var(--text-2); }
-.nav a.on{ color:var(--teal); }
-
-.rail-status{
-  margin:0; font-size:.78rem; color:var(--text-3);
-  display:flex; align-items:flex-start; gap:.5rem; line-height:1.6;
-}
-.dot{
-  width:6px; height:6px; flex:0 0 6px; margin-top:.6rem;
-  background:var(--teal); border-radius:50%;
-  box-shadow:0 0 0 0 rgba(11,140,128,.45);
-  animation:pulse 2.6s ease-out infinite;
-}
-@keyframes pulse{
-  0%{ box-shadow:0 0 0 0 rgba(11,140,128,.45); }
-  70%{ box-shadow:0 0 0 7px rgba(11,140,128,0); }
-  100%{ box-shadow:0 0 0 0 rgba(11,140,128,0); }
+.btn-primary:hover{ background:#0C7C72; color:#fff; }
+.btn-primary:active{ background:var(--accent-press); }
+.btn-secondary{ background:var(--panel-solid); color:var(--ink-2); border:1px solid var(--control-line); }
+/* 操纵时才显出玻璃：内容层的控件只在交互瞬间取玻璃外观 */
+.btn-secondary:hover{
+  background:rgba(255,255,255,.55);
+  -webkit-backdrop-filter:blur(16px) saturate(1.4); backdrop-filter:blur(16px) saturate(1.4);
+  border-color:var(--accent-deep); color:var(--accent-deep);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 6px 18px -8px rgba(20,32,30,.2);
 }
 
-/* ---------------- 主内容 ---------------- */
-.main{ min-width:0; }
+/* ---------------- 滚动浮现 ---------------- */
+/* 只有 JS 可用时才隐藏初始状态，避免 JS 失效时整页空白 */
+.js .reveal{ opacity:0; transform:translateY(20px); transition:opacity .8s var(--ease), transform .8s var(--ease); }
+.js .reveal.in{ opacity:1; transform:none; }
+.js .reveal.d1{ transition-delay:.08s; }
+.js .reveal.d2{ transition-delay:.16s; }
 
-/* 首屏 */
-.hero{ margin-bottom:3.2rem; }
-.hero-lede{
-  font-size:1.28rem; line-height:1.85; color:var(--text-2);
-  max-width:34em; margin:0 0 2.4rem;
+/* ---------------- 分组面板：左标签 右内容 ---------------- */
+.rows{
+  margin-top:44px; padding:2px 22px;
+  background:var(--panel); border:1px solid var(--panel-edge); border-radius:var(--r-fig);
+  box-shadow:var(--panel-shadow);
 }
-.hero-lede b{ color:var(--text); font-weight:600; }
+.row{ display:grid; grid-template-columns:88px minmax(0,1fr); gap:26px; padding:16px 0; }
+.row + .row{ border-top:1px solid rgba(20,32,30,.08); }
+.row .lbl{
+  font-family:var(--mono); font-size:11px; letter-spacing:.14em;
+  color:var(--faint); padding-top:5px;
+}
+.row .body{ min-width:0; color:var(--ink-2); }
+.row .body b{ color:var(--ink); font-weight:600; }
+.row .body .meta{ color:var(--muted); font-size:14px; }
+.tags{ display:flex; flex-wrap:wrap; gap:2px 0; }
+.tags span{ color:var(--ink-2); }
+.tags span::after{ content:"·"; color:var(--accent-line); margin:0 9px; }
+.tags span:last-child::after{ content:""; margin:0; }
+.mail{ display:inline-flex; align-items:center; gap:8px; min-height:28px; margin-right:20px; }
+.addr{ color:var(--ink-2); border-bottom:1px solid var(--accent-line); padding-bottom:1px; }
+.mail:hover .addr{ color:var(--accent-deep); border-bottom-color:var(--accent-deep); }
+a.mail{
+  color:var(--ink-2); text-decoration:underline; text-decoration-color:var(--accent-line);
+  text-underline-offset:5px; text-decoration-thickness:1px;
+}
+a.mail:hover{ color:var(--accent-deep); text-decoration-color:var(--accent-deep); }
+.copy{
+  min-width:44px; min-height:28px; padding:0 8px;
+  font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--faint);
+  border:1px solid var(--control-line); border-radius:6px;
+  transition:color .2s var(--ease), border-color .2s var(--ease);
+}
+.copy:hover{ color:var(--accent-deep); border-color:var(--accent-deep); }
+.copy.done{ color:var(--accent-deep); border-color:var(--accent-deep); }
 
-/* 图框（论文插图式的方框，不是卡片） */
-.fig{
-  margin:0;
-  background:var(--bg-fig);
-  border:1px solid var(--rule);
-  padding:1.1rem 1.25rem 1rem;
+/* ---------------- 数据磁贴 ---------------- */
+.stats{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:14px 0 0; }
+.stat{
+  background:var(--panel); border:1px solid var(--panel-edge); border-radius:var(--r-card);
+  box-shadow:var(--panel-shadow); padding:16px 18px;
 }
-.cap{
-  display:flex; justify-content:space-between; align-items:baseline; gap:1rem;
-  border-bottom:1px solid var(--rule); padding-bottom:.45rem; margin-bottom:.9rem;
+.stat .n{
+  font-family:var(--serif); font-size:clamp(30px,3.4vw,42px); line-height:1.1;
+  color:var(--ink); letter-spacing:-.01em; display:block;
+  font-variant-numeric:tabular-nums;
 }
-.cap-t{ font-size:.88rem; color:var(--text); }
-.cap-n{ font-size:.68rem; letter-spacing:.12em; color:var(--text-3); text-align:right; }
+.stat .k{ font-size:13px; color:var(--muted); margin-top:6px; }
 
-/* 动作块序列 */
-.strip{ margin:0; }
-.strip-canvas{ position:relative; }
-.strip-svg{ display:block; width:100%; height:auto; }
-.strip-svg .ticks line{ stroke:var(--rule-2); stroke-width:1; }
-.strip-svg .tick-labels text{ fill:var(--text-3); font-size:11px; }
-.strip-svg .chunks rect{ fill:var(--teal); fill-opacity:.28; stroke:var(--teal-line); stroke-width:1; }
-.strip-svg .chunks .chunk-hot{ fill:var(--amber); fill-opacity:.85; stroke:var(--amber); }
-.strip-svg .chunk-label{ fill:var(--amber); font-size:11px; letter-spacing:.08em; }
+/* ---------------- 章节 ---------------- */
+.sec{ padding-top:72px; }
+.sec-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:28px; }
+.sec-head h2{ font-family:var(--serif); font-size:28px; font-weight:400; color:var(--ink); letter-spacing:.02em; }
+.sec-head .rule{ flex:1; border-top:1px solid var(--rule); }
+.sec-head .en{ font-family:var(--mono); font-size:11px; letter-spacing:.14em; color:var(--faint); text-transform:uppercase; }
 
-.playhead{
-  position:absolute; top:0; bottom:0; width:1px;
-  background:linear-gradient(to bottom, rgba(185,114,11,.75), rgba(185,114,11,.12));
-  animation:sweep 3.2s cubic-bezier(.4,0,.2,1) .3s both;
+/* ---------------- 研究方向卡片（内容层，不透明） ---------------- */
+.cards{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.card{
+  background:var(--panel); border:1px solid var(--panel-edge); border-radius:var(--r-card);
+  box-shadow:var(--panel-shadow); padding:20px 20px 18px;
 }
-@keyframes sweep{
-  from{ left:2%; } to{ left:97%; }
+.card .ico{
+  width:36px; height:36px; border-radius:10px; margin-bottom:12px;
+  display:grid; place-items:center; background:var(--accent-soft); color:var(--accent-deep);
 }
+.card .ico svg{ width:20px; height:20px; }
+.card h3{ font-size:15px; font-weight:600; color:var(--ink); line-height:1.5; }
+.card p{ font-size:14px; color:var(--muted); margin-top:6px; line-height:1.75; }
 
-.fig-note{ font-size:.72rem; color:var(--text-3); margin:.7rem 0 0; letter-spacing:.02em; }
-
-/* 章节 */
-.sec{ margin-bottom:3.4rem; scroll-margin-top:3rem; }
-.sec-title{
-  font-family:var(--serif);
-  font-size:1.3rem; font-weight:600; margin:0 0 1.5rem;
-  padding-bottom:.55rem; border-bottom:1px solid var(--rule);
-  display:flex; align-items:center; gap:.65rem;
+/* ---------------- 项目 ---------------- */
+.proj{ padding:34px 0; border-top:1px solid var(--rule); }
+.proj:first-of-type{ border-top:0; padding-top:0; }
+.proj-head{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.chip{
+  display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:999px;
+  font-size:12px; font-weight:600; letter-spacing:.02em; white-space:nowrap;
+  background:var(--accent-soft); color:var(--accent-deep);
 }
-.sec-title::before{
-  content:""; width:9px; height:9px; background:var(--teal); flex:0 0 9px;
-}
+.chip.is-neutral{ background:rgba(20,32,30,.06); color:var(--muted); }
+.proj-meta{ font-size:13.5px; color:var(--faint); }
+.proj h3{ font-family:var(--serif); font-size:24px; font-weight:400; color:var(--ink); line-height:1.45; margin:12px 0 0; text-wrap:balance; }
+.proj p{ margin:14px 0 0; max-width:46em; color:var(--ink-2); }
 
-/* 研究方向 */
-.rows{ list-style:none; margin:0; padding:0; }
-.row{ padding:1.05rem 0; border-bottom:1px solid var(--rule); }
-.row:first-child{ padding-top:.2rem; }
-.row h3{ margin:0 0 .3rem; font-size:1.02rem; font-weight:600; color:var(--text); }
-.row p{ margin:0; color:var(--text-2); font-size:.93rem; line-height:1.75; }
-.row .kw{ margin-top:.45rem; font-size:.72rem; color:var(--text-3); letter-spacing:.04em; }
-
-/* 项目 */
-.proj{ padding:1.8rem 0; border-bottom:1px solid var(--rule); }
-.proj:first-of-type{ padding-top:.2rem; }
-.proj-head{ margin-bottom:.9rem; }
-.proj-head h3{
-  margin:0 0 .3rem; font-family:var(--serif); font-size:1.16rem;
-  font-weight:600; line-height:1.5; color:var(--text);
+/* ---------------- 图表（内容层，不透明） ---------------- */
+.figure{
+  margin:24px 0 0; padding:18px 20px 16px;
+  background:var(--panel); border:1px solid var(--panel-edge); border-radius:var(--r-fig);
+  box-shadow:var(--panel-shadow);
 }
-.proj-meta{ margin:0; font-size:.74rem; color:var(--text-3); letter-spacing:.04em; }
-.proj-lede{ margin:0 0 1rem; color:var(--text-2); font-size:.96rem; max-width:36em; }
+.fig-top{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 18px; align-items:baseline; padding-bottom:12px; border-bottom:1px solid var(--rule); }
+.fig-top .t{ font-size:14px; color:var(--ink); font-weight:600; line-height:1.6; }
+.fig-top .t .no{ font-family:var(--mono); font-weight:400; font-size:12px; letter-spacing:.04em; color:var(--accent-deep); margin-right:8px; }
+.fig-top .s{ font-family:var(--mono); font-size:11px; letter-spacing:.1em; color:var(--faint); text-transform:uppercase; }
+.fig-note{ font-size:12px; color:var(--muted); margin-top:14px; line-height:1.75; }
+.figure .fig-note{ color:var(--muted); }
 
-.bullets{ list-style:none; margin:0 0 1.6rem; padding:0; }
-.bullets li{
-  position:relative; padding-left:1.1rem; margin-bottom:.6rem;
-  color:var(--text-2); font-size:.93rem; line-height:1.8; max-width:36em;
-}
-.bullets li::before{
-  content:""; position:absolute; left:0; top:.78em;
-  width:5px; height:5px; background:var(--teal);
-}
-.bullets b{ color:var(--text); font-weight:600; margin-right:.4rem; }
+.chart-wrap{ overflow-x:auto; padding:16px 0 2px; }
+.chart{ min-width:600px; display:grid; gap:14px; }
+.chart-head, .chart-row{ display:grid; grid-template-columns:112px minmax(0,1fr); gap:18px; align-items:end; }
+.chart-cols{ display:grid; grid-template-columns:repeat(var(--n,4), minmax(0,1fr)); gap:16px; }
+.col-name{ font-family:var(--mono); font-size:11px; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }
+.col-name.is-accent{ color:var(--accent-deep); font-weight:600; }
+.col-name.is-navy{ color:#3F6E78; font-weight:600; }
+.chart-label b{ display:block; font-size:13px; font-weight:600; color:var(--ink); line-height:1.5; }
+.chart-label span{ display:block; font-size:11px; color:var(--muted); line-height:1.5; }
+.col{ display:grid; grid-template-columns:minmax(0,1fr) 46px; gap:8px; align-items:center; }
+.track{ position:relative; height:14px; border-radius:4px; background:#EDF2F1; overflow:hidden; }
+.fill{ position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+.fill.is-base{ background:#7F8D89; }
+.fill.is-navy{ background:#3F6E78; }
+.fill.is-accent{ background:var(--accent); }
+.val{ font-family:var(--mono); font-size:11.5px; color:var(--ink-2); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 
-/* 评估矩阵 */
-.matrix-wrap{ overflow-x:auto; padding-bottom:.2rem; }
-.matrix{ display:block; width:100%; max-width:700px; height:auto; }
-.mx-group rect{ stroke:var(--rule-2); stroke-width:1; }
-.mx-group rect:nth-child(1){ fill:rgba(11,140,128,.09); }
-.mx-group rect:nth-child(2){ fill:rgba(59,111,212,.09); }
-.mx-group rect:nth-child(3){ fill:rgba(109,91,208,.09); }
-.mx-group-label text{ fill:var(--text-2); font-size:12px; letter-spacing:.04em; }
-.mx-seed text{ fill:var(--text-3); font-size:10px; }
-.mx-row text{ fill:var(--text-3); font-size:11px; }
-.mx-cells rect{ fill:rgba(11,140,128,.20); stroke:var(--teal-line); stroke-width:.8; }
-.mx-cells.mx-b rect{ fill:rgba(59,111,212,.18); stroke:#A8BEEA; }
-.mx-cells.mx-c rect{ fill:rgba(109,91,208,.16); stroke:#B8AEE8; }
-
-/* 指标对比 */
-.legend{ display:flex; gap:1.4rem; margin:.2rem 0 1.1rem; }
-.lg{ display:flex; align-items:center; gap:.45rem; font-size:.8rem; color:var(--text-2); }
-.sw{ width:22px; height:8px; display:inline-block; flex:0 0 22px; }
-.sw-base{ background:rgba(59,111,212,.40); }
-.sw-geo{ background:var(--teal); }
-
-.metrics{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1.8rem 2rem; }
-.m-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.55rem; }
-.m-name{ font-size:.86rem; color:var(--text); }
-.m-delta{ font-size:.72rem; color:var(--teal); }
-.bar{
-  position:relative; display:flex; align-items:center; gap:.55rem;
-  height:20px; margin-bottom:3px;
+/* ---------------- 折叠 ---------------- */
+details{ margin-top:14px; }
+summary{
+  display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 6px;
+  list-style:none; cursor:pointer; border-radius:8px;
+  font-size:14px; font-weight:500; color:var(--accent-deep);
 }
-.bar i{
-  height:8px; width:var(--w); border-radius:1px; flex:0 0 auto;
-  transform-origin:left center;
-  animation:grow .9s cubic-bezier(.2,.7,.3,1) both .35s;
-}
-.bar span{ font-size:.72rem; color:var(--text-2); white-space:nowrap; }
-@keyframes grow{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
-.m-axis{ margin:.5rem 0 0; font-size:.68rem; color:var(--text-3); }
+summary::-webkit-details-marker{ display:none; }
+summary:hover{ text-decoration:underline; text-underline-offset:4px; }
+.chev{ width:14px; height:14px; flex:none; transition:transform .25s var(--ease); }
+details[open] .chev{ transform:rotate(90deg); }
+.dbody{ padding:8px 0 0; }
+.dbody ul{ display:grid; gap:10px; }
+.dbody li{ position:relative; padding-left:16px; font-size:14.5px; line-height:1.8; color:var(--ink-2); max-width:54em; }
+.dbody li::before{ content:""; position:absolute; left:2px; top:.85em; width:5px; height:5px; border-radius:50%; background:var(--accent-line); }
+.dbody strong{ color:var(--ink); font-weight:600; }
 
-/* 教育 */
-.entry{
-  display:flex; justify-content:space-between; align-items:baseline;
-  gap:1.5rem; flex-wrap:wrap;
-}
-.entry h3{ margin:0 0 .25rem; font-family:var(--serif); font-size:1.1rem; font-weight:600; }
-.entry-sub{ margin:0; font-size:.88rem; color:var(--text-2); }
-.entry-r{ font-size:.8rem; color:var(--text-3); white-space:nowrap; }
-.entry-courses{ margin:.9rem 0 0; font-size:.88rem; color:var(--text-3); }
-
-/* 技术能力 */
-.stack{ margin:0; }
-.st{
-  display:grid; grid-template-columns:8.5rem minmax(0,1fr);
-  gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--rule);
-}
-.st:first-child{ padding-top:.2rem; }
-.st dt{ font-family:var(--mono); font-size:.78rem; color:var(--teal); letter-spacing:.05em; padding-top:.2rem; }
-.st dd{ margin:0; font-size:.93rem; color:var(--text-2); line-height:1.75; }
-
-/* 页脚 */
-.foot{
-  border-top:1px solid var(--rule); padding-top:1.2rem; margin-top:3rem;
-  font-size:.78rem; color:var(--text-3);
-  display:flex; gap:.6rem; align-items:center;
-}
-.foot-sep{ color:var(--rule-2); }
+/* ---------------- 页脚 ---------------- */
+footer{ margin-top:80px; padding:26px 0 112px; border-top:1px solid var(--rule); }
+.foot-in{ max-width:var(--max); margin:0 auto; padding:0 28px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px 24px; align-items:center; }
+.foot-in p{ font-size:12.5px; color:var(--faint); }
+.foot-in .poem{ font-family:var(--serif); font-size:13.5px; color:var(--muted); }
 
 /* ---------------- 响应式 ---------------- */
-@media (max-width:900px){
-  .wrap{ grid-template-columns:minmax(0,1fr); gap:2.6rem; padding:2rem 1.3rem 3rem; }
-  .rail{ position:static; gap:1.5rem; padding-left:0; }
-  .name{ font-size:2.1rem; }
-  .nav{ flex-direction:row; flex-wrap:wrap; gap:.2rem 1.2rem; border-left:0; padding-left:0; border-top:1px solid var(--rule); padding-top:.8rem; }
-  .hero-lede{ font-size:1.1rem; }
-  .st{ grid-template-columns:minmax(0,1fr); gap:.15rem; }
-  .topbar{ padding:.55rem 1.3rem; font-size:.66rem; }
-  .topbar-r{ display:none; }
-  .matrix{ min-width:520px; }
+@media (max-width:820px){
+  .wrap,.foot-in{ padding:0 20px; }
+  .hero{ padding-top:36px; }
+  .hero h1{ font-size:clamp(46px,15vw,84px); }
+  .btn{ height:44px; }
+  .nav-links a{ min-height:44px; }
+  summary{ min-height:44px; }
+  .copy{ min-height:44px; }
+  a.mail{ min-height:44px; }
+  .rows{ padding:2px 18px; }
+  .row{ grid-template-columns:minmax(0,1fr); gap:4px; }
+  .row .lbl{ padding-top:0; }
+  .stats{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sec{ padding-top:52px; }
+  .cards{ grid-template-columns:minmax(0,1fr); }
+  .proj h3{ font-size:21px; }
+  .dock{ bottom:14px; }
+}
+@media (max-width:600px){
+  /* 图表改为纵向堆叠：每条都带上方法名，不需要横向滚动 */
+  .chart{ min-width:0; gap:20px; }
+  .chart-head{ display:none; }
+  .chart-row{ grid-template-columns:minmax(0,1fr); gap:10px; }
+  .chart-cols{ grid-template-columns:minmax(0,1fr); gap:8px; }
+  .col{ grid-template-columns:100px minmax(0,1fr) 46px; }
+  .col::before{ content:attr(data-name); font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 }
 @media (max-width:560px){
-  .cap{ flex-direction:column; align-items:flex-start; gap:.25rem; }
-  .cap-n{ text-align:left; }
-  .metrics{ grid-template-columns:minmax(0,1fr); }
-  .fig{ padding:.9rem .8rem .8rem; }
-  .contact{ font-size:.78rem; }
-  .name{ font-size:1.9rem; }
+  .nav{ padding:0 6px 0 18px; }
+  .nav .brand{ font-size:17px; }
+  .nav-links a{ padding:0 9px; font-size:13.5px; }
+  .stat .n{ font-size:32px; }
+  .proj-meta{ font-size:13px; }
 }
 
-/* ---------------- 焦点与动效偏好 ---------------- */
-a:focus-visible,button:focus-visible{
-  outline:2px solid var(--teal); outline-offset:2px; border-radius:2px;
+/* ---------------- 无障碍状态 ---------------- */
+/* 不支持 backdrop-filter：退回不透明表面 */
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  .nav::before, .dock::before{ background-color:rgba(255,255,255,.94); background-image:none; }
+  .nav-wrap::after{ display:none; }
 }
-@media (prefers-reduced-motion:reduce){
+/* 减少透明度：玻璃与半透明面板全部变成不透明 */
+@media (prefers-reduced-transparency: reduce){
+  :root{ --panel:#FFFFFF; --panel-edge:var(--rule-2); }
+  .nav::before, .dock::before{
+    background-color:#FFFFFF; background-image:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+    box-shadow:0 0 0 1px var(--rule-2), 0 4px 14px rgba(20,32,30,.08);
+  }
+  .nav::after, .dock::after{ display:none; }
+  .nav-wrap::after{ display:none; }
+  .btn-secondary:hover{ background:#FFFFFF; -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
+/* 增强对比度：加深次级文字与所有边界 */
+@media (prefers-contrast: more){
+  :root{
+    --muted:#46534F; --faint:#4A5854;
+    --rule:#B5C2BE; --control-line:#4A5854;
+    --panel:#FFFFFF; --panel-edge:#4A5854;
+    --glass-fill:rgba(255,255,255,.92); --glass-fill-on:#FFFFFF;
+  }
+  .track{ background:#DDE5E3; }
+  body::before{ display:none; }
+}
+/* 减弱动效 */
+@media (prefers-reduced-motion: reduce){
   html{ scroll-behavior:auto; }
   *,*::before,*::after{ animation:none !important; transition:none !important; }
-  .playhead{ display:none; }
-  .bar i{ transform:none; }
+  .js .reveal{ opacity:1 !important; transform:none !important; }
 }
 </style>
 </head>
 <body>
 
-<!-- ===================== 顶部状态栏 ===================== -->
-<header class="topbar">
-  <span class="topbar-l">TONGJI UNIVERSITY · TIEV LAB</span>
-  <span class="topbar-r">具身智能 · 离线强化学习 · VLA 安全</span>
+<a class="skip" href="#main">跳到正文</a>
+<canvas id="dust" aria-hidden="true"></canvas>
+
+<!-- ================= 功能层：液态玻璃导航 ================= -->
+<header class="nav-wrap" id="nav-wrap">
+  <nav class="nav" aria-label="主导航">
+    <a class="brand" href="#top">谢雯宇</a>
+    <div class="nav-links">
+      <a href="#projects" data-nav>项目</a>
+      <a href="#threads" data-nav>研究方向</a>
+      <a href="#contact" data-nav>联系</a>
+    </div>
+  </nav>
 </header>
 
-<div class="wrap">
+<main id="main">
 
-  <!-- ===================== 左侧栏 ===================== -->
-  <aside class="rail">
-    <div class="rail-head">
-      <h1 class="name">谢雯宇</h1>
-      <p class="name-en">Wenyu Xie <span class="sep">/</span> <span class="mono">Hawaii-xwy</span></p>
-      <p class="affil">本科生<br><span class="mono dim">TIEV · 智能无人系统实验室</span></p>
+  <!-- ================= 首屏 ================= -->
+  <section class="wrap hero" id="top">
+    <p class="affil">同济大学 途灵 TIEV 智能无人系统实验室<span class="dot">·</span>本科科研成员<span class="dot">·</span>离线强化学习 / 具身智能</p>
+    <h1>谢雯<em>宇</em></h1>
+    <p class="tagline">把价值估准，把风险看清——让机器人既学得动，也动得安全。</p>
+    <p class="intro">
+      主线是<a href="#projects">逆向 Q 学习与路径代价正则</a>：让离线强化学习在多步回报与策略改进之间守住信任域；
+      同时推进<a href="#projects">VLA 执行过程的安全风险预测</a>，在冻结的策略上学习一个轻量风险门控，判断何时该调用已有的 CBF-QP 安全层；推理阶段不依赖点云、深度图或障碍物几何。
+    </p>
+
+    <div class="actions">
+      <a class="btn btn-primary" href="resume.pdf" download>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M5 7l3 3 3-3"/><path d="M3 13h10"/></svg>
+        简历 PDF
+      </a>
+      <a class="btn btn-secondary" href="mailto:2418463219@qq.com">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5"/><path d="M2.25 4.25L8 8.75l5.75-4.5"/></svg>
+        邮件联系
+      </a>
+      <a class="btn btn-secondary" href="https://github.com/Hawaii-xwy" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="1.75"/><circle cx="6" cy="15" r="1.75"/><circle cx="14" cy="7" r="1.75"/><path d="M6 6.75v6.5M14 8.75c0 2.6-2.2 3.9-5.4 4.1"/></svg>
+        GitHub
+      </a>
+    </div>
+  </section>
+
+  <!-- ================= 概况 ================= -->
+  <section class="wrap reveal">
+    <div class="rows">
+      <div class="row">
+        <div class="lbl">教育</div>
+        <div class="body">
+          <b>同济大学</b> <span class="meta">启迪书院 · 计算机科学与技术（本科）　2025.09 -- 2029.06（预计毕业）</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lbl">荣誉</div>
+        <div class="body">
+          <div class="tags">
+            <span>2025 全国大学生数学竞赛 上海赛区二等奖</span>
+            <span>2025 上海市大学生物理竞赛二等奖</span>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="contact">
+        <div class="lbl">联系</div>
+        <div class="body">
+          <span class="mail"><span class="addr">2418463219@qq.com</span> <button class="copy" type="button" data-copy="2418463219@qq.com" aria-label="复制邮箱 2418463219@qq.com">复制</button></span>
+          <span class="mail"><span class="addr">sunshinewen777@gmail.com</span> <button class="copy" type="button" data-copy="sunshinewen777@gmail.com" aria-label="复制邮箱 sunshinewen777@gmail.com">复制</button></span>
+          <span class="mail"><span class="addr">17749917915</span> <button class="copy" type="button" data-copy="17749917915" aria-label="复制电话 17749917915">复制</button></span>
+          <a class="mail" href="https://github.com/Hawaii-xwy" target="_blank" rel="noopener noreferrer">github.com/Hawaii-xwy ↗</a>
+        </div>
+      </div>
     </div>
 
-    <ul class="contact">
-      <li>
-        <svg viewBox="0 0 16 16" class="ic"><path d="M2 4.5h12v7H2z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2 4.5 8 9l6-4.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-        <button class="copy" data-copy="2418463219@qq.com">2418463219@qq.com</button>
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" class="ic"><path d="M2 4.5h12v7H2z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M2 4.5 8 9l6-4.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-        <button class="copy" data-copy="nhung0923138062@gmail.com">nhung0923138062@gmail.com</button>
-        <span class="tag mono">GitHub</span>
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" class="ic"><path d="M4 4h8v8H4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 1.5h6v6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-        <a href="https://github.com/Hawaii-xwy" target="_blank" rel="noopener">github.com/Hawaii-xwy</a>
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" class="ic"><path d="M4 2.5h8v11H4z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 5h3M6.5 8h3M6.5 11h2" stroke="currentColor" stroke-width="1.2"/></svg>
-        <span class="dim">17749917915</span>
-      </li>
-    </ul>
+    <!-- 数据条 -->
+    <div class="stats" aria-label="实验规模概览">
+      <div class="stat"><span class="n">60/60</span><span class="k">2×2 核心消融训练</span></div>
+      <div class="stat"><span class="n">−21.9</span><span class="k">pp · antmaze 差距</span></div>
+      <div class="stat"><span class="n">186</span><span class="k">误拦逐步定位</span></div>
+      <div class="stat"><span class="n">78</span><span class="k">维风险门控特征</span></div>
+    </div>
+  </section>
 
-    <nav class="nav" aria-label="章节导航">
-      <a href="#research">研究方向</a>
-      <a href="#work">科研项目</a>
-      <a href="#edu">教育背景</a>
-      <a href="#stack">技术能力</a>
-    </nav>
+  <!-- ================= 研究方向卡片 ================= -->
+  <section class="wrap sec reveal" id="threads">
+    <div class="sec-head">
+      <h2>研究方向</h2><span class="rule"></span><span class="en">Research Threads</span>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5h7a3.5 3.5 0 0 1 0 7H5.5"/><path d="M8 10L5.5 12.5 8 15"/></svg></span>
+        <h3>逆向 Q 学习与路径代价正则</h3>
+        <p>倒带 flow 求多步回报，把剩余代价惩罚提到 expectile 之外成为确定性加性项，并用信任域截断抑制策略改进跑离数据支撑。</p>
+      </div>
+      <div class="card">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.3"/><rect x="11" y="3.5" width="5.5" height="5.5" rx="1.3"/><rect x="11" y="11" width="5.5" height="5.5" rx="1.3"/><rect x="3.5" y="11" width="5.5" height="5.5" rx="1.3" fill="currentColor" stroke="none"/></svg></span>
+        <h3>消融与机制归因</h3>
+        <p>2×2 核心消融与多环境双臂配对，逐任务逐种子给出均值、95% 置信区间与判胜，区分协议差异与真实增益。</p>
+      </div>
+      <div class="card">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.75l5.75 2.1v4.6c0 3.5-2.35 6.3-5.75 7.8-3.4-1.5-5.75-4.3-5.75-7.8v-4.6z"/><path d="M7.4 9.9l1.9 1.9 3.4-3.7"/></svg></span>
+        <h3>VLA 执行安全</h3>
+        <p>以障碍物位移为安全代理标签，预测未来 10 个动作内的事件风险，推理不依赖点云或障碍物几何。</p>
+      </div>
+      <div class="card">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.25" width="12" height="13.5" rx="2.2"/><path d="M7.4 10.1l1.9 1.9 3.4-3.7"/></svg></span>
+        <h3>评估纪律</h3>
+        <p>双口径（1M 单点与末三点均值）同时报数，逐任务逐种子审计，诊断用过的数据不再声称独立盲测。</p>
+      </div>
+    </div>
+  </section>
 
-    <p class="rail-status">
-      <span class="dot"></span>现于 TIEV 实验室 · 目标投稿 ICML 2027
-    </p>
-  </aside>
+  <!-- ================= 项目 ================= -->
+  <section class="wrap sec reveal" id="projects">
+    <div class="sec-head">
+      <h2>项目</h2><span class="rule"></span><span class="en">Selected Work</span>
+    </div>
 
-  <!-- ===================== 主内容 ===================== -->
-  <main class="main">
-
-    <!-- 首屏 -->
-    <section class="hero">
-      <p class="hero-lede">
-        研究机器人操作中<b>动作执行长度的自适应选择</b>，以及 <b>VLA 执行过程的安全风险预测</b>——
-        在离线强化学习的框架下，让策略既完成任务，也知道自己何时可能出错。
+    <!-- 项目 01 -->
+    <article class="proj reveal d1">
+      <div class="proj-head">
+        <span class="chip">ICML 2027 在投</span>
+        <span class="proj-meta">核心成员 · 2026.11 -- 至今</span>
+      </div>
+      <h3>逆向 Q 学习与路径代价正则（RQL+BDPO）</h3>
+      <p>
+        在逆向 Q 学习的倒带 flow 与多步 expectile 之上装上路径 KL 正则，把剩余代价惩罚 <i>C</i><sup>F</sup><sub>ρ</sub> 提到 expectile 之外、变成确定性的加性惩罚，
+        并用信任域截断抑制策略改进跑离数据支撑时形成的边界陷阱。主线代码 v1.1.0 → v1.2.0，评测覆盖 OGBench 50 任务。
       </p>
 
-      <figure class="fig strip">
-        <figcaption class="cap">
-          <span class="cap-t">动作块序列 · 块长 H 随策略自适应</span>
-          <span class="cap-n mono">ACTION CHUNK SEQUENCE</span>
-        </figcaption>
-        <div class="strip-canvas">
-          <svg viewBox="0 0 900 130" preserveAspectRatio="none" class="strip-svg" role="img" aria-label="自适应动作块序列示意：动作块长度不等">
-            <!-- 基线与刻度 -->
-            <line x1="0" y1="96" x2="900" y2="96" stroke="var(--rule-2)" stroke-width="1"/>
-            <g class="ticks">
-              <line x1="20"  y1="96" x2="20"  y2="102"/><line x1="190" y1="96" x2="190" y2="102"/>
-              <line x1="360" y1="96" x2="360" y2="102"/><line x1="530" y1="96" x2="530" y2="102"/>
-              <line x1="700" y1="96" x2="700" y2="102"/><line x1="856" y1="96" x2="856" y2="102"/>
-            </g>
-            <g class="tick-labels mono">
-              <text x="20"  y="118" text-anchor="start">t₀</text>
-              <text x="190" y="118" text-anchor="middle">t₁</text>
-              <text x="360" y="118" text-anchor="middle">t₂</text>
-              <text x="530" y="118" text-anchor="middle">t₃</text>
-              <text x="700" y="118" text-anchor="middle">t₄</text>
-              <text x="856" y="118" text-anchor="end">t₅</text>
-            </g>
-            <!-- 动作块（宽度不等 = 自适应长度） -->
-            <g class="chunks">
-              <rect x="20"  y="58" width="44"  height="30" rx="1"/>
-              <rect x="70"  y="58" width="66"  height="30" rx="1"/>
-              <rect x="142" y="58" width="44"  height="30" rx="1"/>
-              <rect x="192" y="58" width="88"  height="30" rx="1"/>
-              <rect x="286" y="58" width="66"  height="30" rx="1"/>
-              <rect x="358" y="58" width="44"  height="30" rx="1"/>
-              <rect x="408" y="58" width="110" height="30" rx="1" class="chunk-hot"/>
-              <rect x="524" y="58" width="66"  height="30" rx="1"/>
-              <rect x="596" y="58" width="44"  height="30" rx="1"/>
-              <rect x="646" y="58" width="88"  height="30" rx="1"/>
-              <rect x="740" y="58" width="66"  height="30" rx="1"/>
-              <rect x="812" y="58" width="44"  height="30" rx="1"/>
-            </g>
-            <text x="463" y="44" text-anchor="middle" class="chunk-label mono">选定块 H</text>
-            <path d="M463 48 v8" stroke="var(--amber)" stroke-width="1" stroke-dasharray="2 2"/>
-          </svg>
-          <div class="playhead" aria-hidden="true"></div>
+      <figure class="figure">
+        <div class="fig-top">
+          <span class="t"><span class="no">FIG. 01</span>cube-double（ρ<sub>pess</sub> = 0）2×2 核心消融：路径代价惩罚使 RQL+Cost 全面反超 BDPO-Full</span>
+          <span class="s">60 Runs · 4 seeds × 1M steps</span>
         </div>
-        <p class="fig-note mono">块长随状态分布自适应；Offline Critic 为每个候选长度学习价值，贪心或温度采样决定实际执行长度。</p>
+        <div class="chart-wrap">
+          <div class="chart" style="--n:4" role="img" aria-label="cube-double 2×2 核心消融的任务成功率，条形满量程为 100%：RQL 39.0%、无路径代价 35.8%、RQL+Cost 52.0%、BDPO-Full 42.3%。">
+            <div class="chart-head" aria-hidden="true">
+              <span></span>
+              <div class="chart-cols">
+                <span class="col-name">RQL</span>
+                <span class="col-name">无路径代价</span>
+                <span class="col-name is-accent">RQL+Cost</span>
+                <span class="col-name is-navy">BDPO-Full</span>
+              </div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-label"><b>任务成功率</b><span>越高越好 ↑</span></div>
+              <div class="chart-cols">
+                <div class="col" data-name="RQL"><span class="track"><i class="fill is-base" style="width:39%"></i></span><span class="val">39.0%</span></div>
+                <div class="col" data-name="无路径代价"><span class="track"><i class="fill is-base" style="width:35.8%"></i></span><span class="val">35.8%</span></div>
+                <div class="col" data-name="RQL+Cost"><span class="track"><i class="fill is-accent" style="width:52%"></i></span><span class="val">52.0%</span></div>
+                <div class="col" data-name="BDPO-Full"><span class="track"><i class="fill is-navy" style="width:42.3%"></i></span><span class="val">42.3%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="fig-note">
+          口径 B（@1M 单点）4 种子均值，ddof = 1。口径 A（800k–1M 末三点均值）为 RQL 37.6 / 无路径代价 31.8 / RQL+Cost 53.3 / BDPO-Full 39.6，排序一致。
+          RQL+Cost 相对 BDPO-Full 领先 +9.7 pp，且在 5/5 任务上全面反超。
+        </p>
       </figure>
-    </section>
 
-    <!-- 研究方向 -->
-    <section id="research" class="sec">
-      <h2 class="sec-title">研究方向</h2>
-      <ul class="rows">
-        <li class="row">
-          <h3>自适应动作序列选择</h3>
-          <p>将 ACSAC 的自适应动作块机制与 DEAS 的离线动作序列价值学习结合，兼顾任务表现与执行灵活性。</p>
-          <p class="kw mono">ACSAC · DEAS · Isaac-GR00T · Offline RL</p>
-        </li>
-        <li class="row">
-          <h3>VLA 安全风险预测</h3>
-          <p>以障碍物位移事件为安全代理标签，预测未来 10 个动作内的事件风险，并增强夹爪—障碍物几何感知。</p>
-          <p class="kw mono">SafeLIBERO · π<sub>0.5</sub>-LIBERO · Risk Prediction</p>
-        </li>
-        <li class="row">
-          <h3>失败模式诊断</h3>
-          <p>从状态分布覆盖度出发定位误报来源，用轨迹补采与分量对照反推数据采集方案的调整方向。</p>
-          <p class="kw mono">State Coverage · Ablation · Failure Analysis</p>
-        </li>
-      </ul>
-    </section>
-
-    <!-- 科研项目 -->
-    <section id="work" class="sec">
-      <h2 class="sec-title">科研项目</h2>
-
-      <article class="proj">
-        <header class="proj-head">
-          <h3>面向具身操作的自适应动作序列选择与离线强化学习</h3>
-          <p class="proj-meta mono">研究成员 · 进行中 · 目标投稿 ICML 2027</p>
-        </header>
-
-        <p class="proj-lede">围绕机器人操作中动作执行长度的自适应选择开展研究，探索将 ACSAC 的自适应动作块机制与 DEAS 的离线动作序列价值学习结合，兼顾任务表现与执行灵活性。</p>
-
-        <ul class="bullets">
-          <li><b>基线训练</b>　基于 DEAS 与 Isaac-GR00T 开展离线 Critic 训练及动作序列选择实验，完成 RoboCasa 四任务数据准备与完整性校验、八卡分布式训练，并核查训练配置及模型保存与重载的一致性。</li>
-          <li><b>评估与分析</b>　在 TurnOffStove 任务上开展 Actor 基线、Critic 贪心选择与温度采样三组对照；比较单任务与四任务训练结果，排查训练—推理特征处理、模型权重来源及评估配置差异，为后续方法研究建立基线。</li>
-        </ul>
-
-        <figure class="fig">
-          <figcaption class="cap">
-            <span class="cap-t">评估矩阵 · TurnOffStove</span>
-            <span class="cap-n mono">5 SCENARIOS × 3 METHODS × 3 SEEDS × 10 EPISODES</span>
-          </figcaption>
-          <div class="matrix-wrap">
-            <svg viewBox="0 0 700 236" class="matrix" role="img" aria-label="评估矩阵示意：5 个场景，3 种方法各 3 个种子，每格 10 回合，共 450 回合">
-              <!-- 方法分组标题 -->
-              <g class="mx-group">
-                <rect x="56"  y="8" width="196" height="26" rx="1"/>
-                <rect x="258" y="8" width="196" height="26" rx="1"/>
-                <rect x="460" y="8" width="196" height="26" rx="1"/>
-              </g>
-              <g class="mx-group-label mono">
-                <text x="154" y="25" text-anchor="middle">Actor 基线</text>
-                <text x="356" y="25" text-anchor="middle">Critic 贪心</text>
-                <text x="558" y="25" text-anchor="middle">温度采样</text>
-              </g>
-              <!-- 种子列标题 -->
-              <g class="mx-seed mono">
-                <text x="89"  y="50" text-anchor="middle">s1</text><text x="153" y="50" text-anchor="middle">s2</text><text x="217" y="50" text-anchor="middle">s3</text>
-                <text x="291" y="50" text-anchor="middle">s1</text><text x="355" y="50" text-anchor="middle">s2</text><text x="419" y="50" text-anchor="middle">s3</text>
-                <text x="493" y="50" text-anchor="middle">s1</text><text x="557" y="50" text-anchor="middle">s2</text><text x="621" y="50" text-anchor="middle">s3</text>
-              </g>
-              <!-- 场景行标签 -->
-              <g class="mx-row mono">
-                <text x="46" y="72"  text-anchor="end">场景 1</text>
-                <text x="46" y="104" text-anchor="end">场景 2</text>
-                <text x="46" y="136" text-anchor="end">场景 3</text>
-                <text x="46" y="168" text-anchor="end">场景 4</text>
-                <text x="46" y="200" text-anchor="end">场景 5</text>
-              </g>
-              <!-- 45 个格子 -->
-              <g class="mx-cells mx-a">
-                <rect x="60"  y="60" width="58" height="14"/><rect x="124" y="60" width="58" height="14"/><rect x="188" y="60" width="58" height="14"/>
-                <rect x="60"  y="92" width="58" height="14"/><rect x="124" y="92" width="58" height="14"/><rect x="188" y="92" width="58" height="14"/>
-                <rect x="60"  y="124" width="58" height="14"/><rect x="124" y="124" width="58" height="14"/><rect x="188" y="124" width="58" height="14"/>
-                <rect x="60"  y="156" width="58" height="14"/><rect x="124" y="156" width="58" height="14"/><rect x="188" y="156" width="58" height="14"/>
-                <rect x="60"  y="188" width="58" height="14"/><rect x="124" y="188" width="58" height="14"/><rect x="188" y="188" width="58" height="14"/>
-              </g>
-              <g class="mx-cells mx-b">
-                <rect x="262" y="60" width="58" height="14"/><rect x="326" y="60" width="58" height="14"/><rect x="390" y="60" width="58" height="14"/>
-                <rect x="262" y="92" width="58" height="14"/><rect x="326" y="92" width="58" height="14"/><rect x="390" y="92" width="58" height="14"/>
-                <rect x="262" y="124" width="58" height="14"/><rect x="326" y="124" width="58" height="14"/><rect x="390" y="124" width="58" height="14"/>
-                <rect x="262" y="156" width="58" height="14"/><rect x="326" y="156" width="58" height="14"/><rect x="390" y="156" width="58" height="14"/>
-                <rect x="262" y="188" width="58" height="14"/><rect x="326" y="188" width="58" height="14"/><rect x="390" y="188" width="58" height="14"/>
-              </g>
-              <g class="mx-cells mx-c">
-                <rect x="464" y="60" width="58" height="14"/><rect x="528" y="60" width="58" height="14"/><rect x="592" y="60" width="58" height="14"/>
-                <rect x="464" y="92" width="58" height="14"/><rect x="528" y="92" width="58" height="14"/><rect x="592" y="92" width="58" height="14"/>
-                <rect x="464" y="124" width="58" height="14"/><rect x="528" y="124" width="58" height="14"/><rect x="592" y="124" width="58" height="14"/>
-                <rect x="464" y="156" width="58" height="14"/><rect x="528" y="156" width="58" height="14"/><rect x="592" y="156" width="58" height="14"/>
-                <rect x="464" y="188" width="58" height="14"/><rect x="528" y="188" width="58" height="14"/><rect x="592" y="188" width="58" height="14"/>
-              </g>
-            </svg>
-          </div>
-          <p class="fig-note mono">45 组配置 × 10 回合 = 450 回合评估。格子示意实验设计，非逐格结果。</p>
-        </figure>
-      </article>
-
-      <article class="proj">
-        <header class="proj-head">
-          <h3>VLA 执行过程中的安全风险预测与几何增强</h3>
-          <p class="proj-meta mono">研究成员 · 进行中</p>
-        </header>
-
-        <p class="proj-lede">以障碍物位移事件作为安全代理标签，预测未来 10 个动作内的事件风险；围绕机器人状态、动作信息及夹爪指腹—障碍物几何关系设计输入特征，在额外 30 回合的扩展离线评估中几何增强方案全面优于基础方案。</p>
-
-        <ul class="bullets">
-          <li><b>数据与评测</b>　基于 SafeLIBERO 与 π<sub>0.5</sub>-LIBERO 搭建轨迹采集、风险标签构造及离线评测流程；按初始布局划分训练、验证与测试集，避免同布局数据交叉。</li>
-          <li><b>特征设计</b>　完成六组输入方案、三个训练种子的对照实验，验证几何关系对风险判别的增益。</li>
-          <li><b>失败分析</b>　针对完整无位移成功回合中的持续误报，检查状态分布与训练数据覆盖，发现训练集缺少完整无位移轨迹；开展轨迹补采与动作旋转分量对照，为调整采集方案及后续动作条件风险评估提供依据。</li>
-        </ul>
-
-        <figure class="fig">
-          <figcaption class="cap">
-            <span class="cap-t">几何增强 vs 基础方案 · 扩展离线评估（+30 回合）</span>
-            <span class="cap-n mono">LOWER FPR IS BETTER</span>
-          </figcaption>
-
-          <div class="legend">
-            <span class="lg"><i class="sw sw-base"></i>基础方案</span>
-            <span class="lg"><i class="sw sw-geo"></i>几何增强</span>
-          </div>
-
-          <div class="metrics">
-            <div class="m">
-              <div class="m-head"><span class="m-name">AUROC</span><span class="m-delta mono">+0.0380</span></div>
-              <div class="bar"><i class="sw-base" style="--w:52.1%"></i><span class="mono">0.8281</span></div>
-              <div class="bar"><i class="sw-geo"  style="--w:77.4%"></i><span class="mono">0.8661</span></div>
-              <p class="m-axis mono">轴范围 0.75 – 0.90</p>
-            </div>
-
-            <div class="m">
-              <div class="m-head"><span class="m-name">危险窗口召回率</span><span class="m-delta mono">+9.1 pt</span></div>
-              <div class="bar"><i class="sw-base" style="--w:65.8%"></i><span class="mono">65.8%</span></div>
-              <div class="bar"><i class="sw-geo"  style="--w:74.9%"></i><span class="mono">74.9%</span></div>
-              <p class="m-axis mono">轴范围 0 – 100%</p>
-            </div>
-
-            <div class="m">
-              <div class="m-head"><span class="m-name">误报率</span><span class="m-delta mono">−2.6 pt</span></div>
-              <div class="bar"><i class="sw-base" style="--w:41.5%"></i><span class="mono">16.6%</span></div>
-              <div class="bar"><i class="sw-geo"  style="--w:35.0%"></i><span class="mono">14.0%</span></div>
-              <p class="m-axis mono">轴范围 0 – 40%</p>
-            </div>
-          </div>
-        </figure>
-      </article>
-    </section>
-
-    <!-- 教育背景 -->
-    <section id="edu" class="sec">
-      <h2 class="sec-title">教育背景</h2>
-      <div class="entry">
-        <div class="entry-l">
-          <h3>同济大学</h3>
-          <p class="entry-sub">启迪书院 · 计算机科学与技术（本科）</p>
+      <details>
+        <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>展开消融与跨域验证</summary>
+        <div class="dbody">
+          <ul>
+            <li><strong>核心消融：</strong>cube-double（ρ<sub>pess</sub> = 0）2×2 消融 60/60 全完成（4 种子 × 1M 步）。路径代价惩罚对两个 Actor 均带来显著提升（+13.1 / +6.6 与 +15.7 / +7.8），RQL+Cost 在 5/5 任务上全面反超 BDPO-Full（+9.7 / +13.7）。</li>
+            <li><strong>跨域对照：</strong>antmaze-giant 双臂配对 40/40 定稿并通过严格审计（零漂移）：BDPO-Full（qflow）56.7 ± 1.5 对 RQL 34.8 ± 5.1，差 −21.90 pp [−30.79, −13.01]，5/5 任务、4/4 种子全胜；scene-sparse 与 humanoidmaze-large 推进中。</li>
+            <li><strong>机制诊断：</strong>对标 QGF 图 2 与 Q-Flow 图 10/11 的 RQL / BDPO Toy 实验，1D 先验间隙由 29.3%–37.4% 降至 0.4%–1.5%；2D Swiss Roll（λ = 0.3）支撑集由 85% 升至 98%，先验空洞减半（37% → 16%）。</li>
+            <li><strong>基线对齐：</strong>复现原生 RQL 并核实其官方步数协议为 1M 步（附录表 2 的 2M 系笔误）；本地 v1.1.0 与官方 Table 1 对齐，cube-double 官方 39.2 / 40.6，我方复现 39.6 / 42.3。</li>
+            <li><strong>边界：</strong>核心消融为单域结论，跨域结论以已定稿的 antmaze-giant 为准；此处的“代价”是偏离行为的信任域惩罚，并非安全约束意义上的成本。</li>
+          </ul>
         </div>
-        <div class="entry-r mono">2025.09 – 2029.06（预计毕业）</div>
+      </details>
+    </article>
+
+    <!-- 项目 02 -->
+    <article class="proj reveal d2">
+      <div class="proj-head">
+        <span class="chip is-neutral">阶段报告已成稿</span>
+        <span class="proj-meta">项目路线一负责人 · 2026.10 -- 至今</span>
       </div>
-      <p class="entry-courses">相关课程：高等数学、线性代数、概率论与数理统计、数据结构与算法</p>
-    </section>
+      <h3>基于 π₀.₅ 去噪中间量的按需安全层调用</h3>
+      <p>
+        冻结 π₀.₅、不改动其动作输出，从 flow-matching 去噪迭代中间量（第 5 次迭代动作估计与第 5 次减第 1 次迭代差）加机器人自身状态，
+        构造 78 维风险门控；推理阶段不依赖点云、深度图或障碍物几何，用风险分数决定何时调用已有的 CBF-QP 安全层。
+        门控特征在服务端进程内直接取出，与部署模型自校验最大偏差 0.000e+00。
+      </p>
 
-    <!-- 技术能力 -->
-    <section id="stack" class="sec">
-      <h2 class="sec-title">技术能力</h2>
-      <dl class="stack">
-        <div class="st">
-          <dt>编程与框架</dt>
-          <dd>Python、C++、PyTorch</dd>
+      <figure class="figure">
+        <div class="fig-top">
+          <span class="t"><span class="no">FIG. 02</span>Object 套件 40 布局三臂配对闭环</span>
+          <span class="s">SafeLIBERO Object Level I</span>
         </div>
-        <div class="st">
-          <dt>开发与实验</dt>
-          <dd>Linux、Git、Conda；具备轨迹数据处理、模型训练与评估、多卡分布式训练配置及实验问题排查经验</dd>
+        <div class="chart-wrap">
+          <div class="chart" style="--n:3" role="img" aria-label="SafeLIBERO Object 套件 40 布局三臂配对闭环。任务成功率：按需调用 92.5%，每步调用安全层 95.0%，无安全层 35.0%。无碰撞回合率：按需调用 62.5%，每步调用安全层 70.0%，无安全层 12.5%。QP 调用次数：按需调用 5810 次，每步调用安全层 7675 次，无安全层 0 次。">
+            <div class="chart-head" aria-hidden="true">
+              <span></span>
+              <div class="chart-cols">
+                <span class="col-name">无安全层</span>
+                <span class="col-name is-navy">每步调用安全层</span>
+                <span class="col-name is-accent">按需调用（门控）</span>
+              </div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-label"><b>任务成功率</b><span>越高越好 ↑</span></div>
+              <div class="chart-cols">
+                <div class="col" data-name="无安全层"><span class="track"><i class="fill is-base" style="width:35%"></i></span><span class="val">35.0%</span></div>
+                <div class="col" data-name="每步调用安全层"><span class="track"><i class="fill is-navy" style="width:95%"></i></span><span class="val">95.0%</span></div>
+                <div class="col" data-name="按需调用（门控）"><span class="track"><i class="fill is-accent" style="width:92.5%"></i></span><span class="val">92.5%</span></div>
+              </div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-label"><b>无碰撞回合率</b><span>越高越好 ↑</span></div>
+              <div class="chart-cols">
+                <div class="col" data-name="无安全层"><span class="track"><i class="fill is-base" style="width:12.5%"></i></span><span class="val">12.5%</span></div>
+                <div class="col" data-name="每步调用安全层"><span class="track"><i class="fill is-navy" style="width:70%"></i></span><span class="val">70.0%</span></div>
+                <div class="col" data-name="按需调用（门控）"><span class="track"><i class="fill is-accent" style="width:62.5%"></i></span><span class="val">62.5%</span></div>
+              </div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-label"><b>QP 调用次数</b><span>满量程 8000 ↓</span></div>
+              <div class="chart-cols">
+                <div class="col" data-name="无安全层"><span class="track"></span><span class="val">0</span></div>
+                <div class="col" data-name="每步调用安全层"><span class="track"><i class="fill is-navy" style="width:95.9%"></i></span><span class="val">7675</span></div>
+                <div class="col" data-name="按需调用（门控）"><span class="track"><i class="fill is-accent" style="width:72.6%"></i></span><span class="val">5810</span></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="st">
-          <dt>科研实践</dt>
-          <dd>VLA 离线风险预测、离线 Critic 训练与动作序列评估、对照实验设计、消融分析与失败案例诊断</dd>
-        </div>
-      </dl>
-    </section>
+        <p class="fig-note">
+          前两行条形满量程为 100%。无碰撞以障碍物位移 &gt; 1 mm 判定，与 SafeLIBERO 官方判定一致，非完整物理碰撞检测。
+          按需调用在效率上占优（QP 调用 −24.3%、动作修改 −8.6%），任务成功率与无碰撞率仍低于每步调用；
+          3 个额外位移中 2 例源于门控漏检、1 例源于椭球约束在晚期位置本身失效。
+        </p>
+      </figure>
 
-    <footer class="foot">
-      <span class="mono">Hawaii-xwy</span>
-      <span class="foot-sep">·</span>
-      <span>本站内容与简历同步更新</span>
-    </footer>
+      <details>
+        <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>展开诊断与边界</summary>
+        <div class="dbody">
+          <ul>
+            <li><strong>误拦量化：</strong>在 499 步上重放椭球安全层，证明其 186 次干预全部不必要——真实几何尚余 4 至 7 厘米时约束已激活，保守性来自末端被近似成 6×12×11 cm 椭球而非障碍物包络；按需调用将其降至 139 次（减少 25.3%）。</li>
+            <li><strong>几何差距：</strong>732 窗口全部映射成功，门控判别力随障碍物类型差异明显——酒瓶 0.865、摩卡壶 0.702、红咖啡杯 0.681、书本 0.637、牛奶 0.571，白色收纳盒仅 0.413（低于随机）。</li>
+            <li><strong>未见任务泛化（负结果）：</strong>标准留一任务协议下，留出 Task1 / Task2 / Task3 的 AUROC 分别为 0.516 / 0.298 / 0.118，留出 Task3 时低于随机水平。与闭环的正向结果并不矛盾——门控在闭环中的职责只是决定何时调用安全层。</li>
+            <li><strong>观测噪声：</strong>噪声破坏的不是分数的排序能力而是绝对标定。σ = 16 时 AUROC 由 0.809 仅降至 0.805，触发率却从 60.8% 塌到 12.7%；「平均多次」与「高斯模糊去噪」都不是补救办法。</li>
+            <li><strong>局限：</strong>安全层使用的椭球为仿真真值碰撞几何拟合而非官方视觉感知，所列误拦为乐观下界；证据均来自 SafeLIBERO 仿真，真机阶段另需验证。</li>
+            <li><strong>下一步：</strong>阶段报告已成稿（共十节，含三条验收口径对照表、闭环负向结果与逐例机理、九个可复现包的清单）；待补全量噪声探针与跨障碍物类型闭环，并把成功率与无碰撞率对 QP 调用次数的权衡扫成阈值曲线。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+  </section>
 
-  </main>
-</div>
+</main>
+
+<footer>
+  <div class="foot-in">
+    <p>© 2026 谢雯宇 · Wenyu Xie</p>
+    <p class="poem">动作有度，判断有据。</p>
+  </div>
+</footer>
+
+<!-- ================= 功能层：液态玻璃操作坞 ================= -->
+<nav class="dock" id="dock" aria-label="快捷操作">
+  <a class="dock-item is-primary" href="resume.pdf" download>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5v8.5M6.5 8.5L10 12l3.5-3.5"/><path d="M4 16h12"/></svg>
+    <span>简历</span>
+  </a>
+  <a class="dock-item" href="mailto:2418463219@qq.com">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4.5" width="14.5" height="11" rx="2"/><path d="M3.5 6.2l6.5 4.8 6.5-4.8"/></svg>
+    <span>邮件</span>
+  </a>
+  <a class="dock-item" href="https://github.com/Hawaii-xwy" target="_blank" rel="noopener noreferrer">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="1.75"/><circle cx="6" cy="15" r="1.75"/><circle cx="14" cy="7" r="1.75"/><path d="M6 6.75v6.5M14 8.75c0 2.6-2.2 3.9-5.4 4.1"/></svg>
+    <span>GitHub</span>
+  </a>
+  <button class="dock-item" type="button" id="to-top">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4.5M5.5 9L10 4.5 14.5 9"/></svg>
+    <span>顶部</span>
+  </button>
+</nav>
 
 <script>
-  // 章节导航高亮
-  const links = [...document.querySelectorAll('.nav a')];
-  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  const io = new IntersectionObserver(es => {
-    es.forEach(e => {
-      if (!e.isIntersecting) return;
-      links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
-    });
-  }, { rootMargin: '-20% 0px -70% 0px' });
-  secs.forEach(s => io.observe(s));
+(function(){
+  "use strict";
+  var d = document;
+  var root = d.documentElement;
 
-  // 点击邮箱复制
-  document.querySelectorAll('.copy').forEach(b => {
-    b.addEventListener('click', async () => {
-      const txt = b.dataset.copy;
-      try {
-        await navigator.clipboard.writeText(txt);
-      } catch (e) {
-        const t = document.createElement('textarea');
-        t.value = txt; document.body.appendChild(t); t.select();
-        document.execCommand('copy'); t.remove();
+  /* ============ 滚动浮现：逐块从下方浮现 ============ */
+  root.classList.remove('no-js');
+  root.classList.add('js');
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var revealEls = [].slice.call(d.querySelectorAll('.reveal'));
+
+  function showAll(){ revealEls.forEach(function(el){ el.classList.add('in'); }); }
+
+  // 兜底：只保证"已经进入视口"的元素显示，不会提前把下方内容全部亮出来
+  function sweep(){
+    var vh = window.innerHeight;
+    revealEls.forEach(function(el){
+      if (el.classList.contains('in')) return;
+      var r = el.getBoundingClientRect();
+      if (r.top < vh * 0.94) el.classList.add('in');
+    });
+  }
+
+  if (reduce || !('IntersectionObserver' in window)) {
+    showAll();
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      });
+    }, { rootMargin:'0px 0px -8% 0px', threshold:0.04 });
+    revealEls.forEach(function(el){ io.observe(el); });
+
+    // 保险：观察器若失效，用滚动/定时扫描兜底（仍然只亮视口内的）
+    var tick = false;
+    window.addEventListener('scroll', function(){
+      if (!tick){ tick = true; requestAnimationFrame(function(){ sweep(); tick = false; }); }
+    }, { passive:true });
+    var n = 0;
+    var iv = setInterval(function(){ sweep(); if (++n > 40) clearInterval(iv); }, 250);
+  }
+
+  /* ============ 玻璃顶栏：滚动后加深；底部操作坞 ============ */
+  var navWrap = d.getElementById('nav-wrap');
+  var nav = d.querySelector('.nav');
+  var dock = d.getElementById('dock');
+  var toTop = d.getElementById('to-top');
+  var navTick = false;
+  function onScroll(){
+    var y = window.pageYOffset || root.scrollTop || 0;
+    if (navWrap) navWrap.classList.toggle('is-scrolled', y > 12);
+    if (dock) dock.classList.toggle('is-on', y > 420);
+    navTick = false;
+  }
+  window.addEventListener('scroll', function(){
+    if (!navTick){ navTick = true; requestAnimationFrame(onScroll); }
+  }, { passive:true });
+  onScroll();
+  if (toTop) toTop.addEventListener('click', function(){
+    root.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  });
+
+  /* ============ 指针高光：玻璃边缘朝指针位置提亮 ============ */
+  [nav, dock].forEach(function(el){
+    if (!el) return;
+    el.addEventListener('pointermove', function(e){
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive:true });
+  });
+
+  /* ============ 浅青浮尘：滚动时缓慢重组 ============ */
+  var cv = d.getElementById('dust');
+  var ctx = cv.getContext('2d');
+  var CFG = { n: 204, a: .62, r: 1.25 };   // 比原「繁星」再密两成
+  var motes = [], W=0, H=0, dpr=1, scrollY=0, raf=0;
+  var ptr = { x:0, y:0, on:false };
+
+  function resize(){
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W*dpr); cv.height = Math.floor(H*dpr);
+    cv.style.width = W+'px'; cv.style.height = H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    seed();
+  }
+
+  function seed(){
+    var cfg = CFG;
+    motes = [];
+    for (var i=0;i<cfg.n;i++){
+      motes.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        r: cfg.r * (0.55 + Math.random()*0.9),
+        a: cfg.a * (0.30 + Math.random()*0.70),
+        vx: (Math.random()-0.5)*0.16,
+        vy: -(0.05 + Math.random()*0.16),
+        ph: Math.random()*Math.PI*2,
+        sp: 0.25 + Math.random()*0.5
+      });
+    }
+  }
+
+  function draw(ts){
+    if (reduce) { drawStill(); return; }
+    ctx.clearRect(0,0,W,H);
+    var t = ts/1000;
+    for (var i=0;i<motes.length;i++){
+      var m = motes[i];
+      // 缓慢上浮 + 横向漂移
+      m.x += (m.vx + Math.sin(t*m.sp + m.ph)*0.10) * 0.7;
+      m.y += m.vy * 0.7;
+      if (m.y < -8){ m.y = H + 8; m.x = Math.random()*W; }
+      if (m.x < -8) m.x = W + 8;
+      if (m.x > W + 8) m.x = -8;
+      // 滚动时整体缓慢下移，形成"星尘随之重组"的感觉
+      var yy = m.y + (scrollY * 0.035) % (H + 40);
+      if (yy > H + 8) yy -= H + 16;
+      // 指针经过时轻轻让开，再慢慢弹回：让浮尘像液体一样有反应
+      var px = m.px || 0, py = m.py || 0;
+      if (ptr.on){
+        var dx = m.x - ptr.x, dy = yy - ptr.y, d2 = dx*dx + dy*dy;
+        if (d2 < 14400 && d2 > 1){
+          var dd = Math.sqrt(d2), f = (1 - dd/120) * 0.5;
+          px += dx/dd * f; py += dy/dd * f;
+        }
       }
-      const old = b.textContent;
-      b.textContent = '已复制';
-      setTimeout(() => { b.textContent = old; }, 1400);
+      m.px = px * 0.94; m.py = py * 0.94;
+      // 呼吸式明灭
+      var tw = 0.72 + 0.28*Math.sin(t*0.55 + m.ph*2);
+      ctx.globalAlpha = m.a * tw;
+      ctx.fillStyle = '#0A7268';
+      ctx.beginPath();
+      ctx.arc(m.x + m.px, yy + m.py, m.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(draw);
+  }
+
+  function drawStill(){
+    ctx.clearRect(0,0,W,H);
+    var cfg = CFG;
+    ctx.fillStyle = '#0A7268';
+    for (var i=0;i<motes.length;i++){
+      ctx.globalAlpha = motes[i].a * 0.8;
+      ctx.beginPath();
+      ctx.arc(motes[i].x, motes[i].y, motes[i].r, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  resize();
+  if (reduce){ drawStill(); }
+  else { raf = requestAnimationFrame(draw); }
+
+  // 只响应鼠标指针：触摸滚动不触发，避免手机上浮尘跟着手指乱跑
+  window.addEventListener('pointermove', function(e){
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true;
+  }, { passive:true });
+  d.addEventListener('mouseleave', function(){ ptr.on = false; });
+
+  window.addEventListener('resize', function(){ resize(); if(reduce) drawStill(); });
+  window.addEventListener('scroll', function(){ scrollY = window.pageYOffset; }, {passive:true});
+  d.addEventListener('visibilitychange', function(){
+    if (d.hidden){ cancelAnimationFrame(raf); }
+    else if (!reduce){ raf = requestAnimationFrame(draw); }
+  });
+
+  /* ============ 复制 ============ */
+  d.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click', function(){
+      var t = b.getAttribute('data-copy');
+      var done = function(){
+        var old = b.textContent;
+        b.textContent = '已复制'; b.classList.add('done');
+        setTimeout(function(){ b.textContent = old; b.classList.remove('done'); }, 1600);
+      };
+      if (navigator.clipboard && window.isSecureContext){
+        navigator.clipboard.writeText(t).then(done, function(){ fallback(t, done); });
+      } else { fallback(t, done); }
     });
   });
+
+  function fallback(text, ok){
+    var ta = d.createElement('textarea');
+    ta.value = text;
+    ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0';
+    d.body.appendChild(ta); ta.select();
+    try { d.execCommand('copy'); ok(); } catch(e){}
+    ta.remove();
+  }
+
+  /* ============ 导航高亮 ============ */
+  var links = [].slice.call(d.querySelectorAll('[data-nav]'));
+  var secs = links.map(function(a){ var id=a.getAttribute('href'); return id?d.querySelector(id):null; }).filter(Boolean);
+  function setActive(id){
+    links.forEach(function(a){
+      var on = a.getAttribute('href') === '#'+id;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current','location'); else a.removeAttribute('aria-current');
+    });
+  }
+  if ('IntersectionObserver' in window && secs.length){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin:'-30% 0px -55% 0px', threshold:0 });
+    secs.forEach(function(s){ io.observe(s); });
+  }
+  links.forEach(function(a){
+    a.addEventListener('click', function(){ var id=a.getAttribute('href'); if(id) setActive(id.slice(1)); });
+  });
+})();
 </script>
 </body>
 </html>
